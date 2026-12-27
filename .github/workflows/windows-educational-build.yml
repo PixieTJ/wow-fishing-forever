@@ -1,0 +1,64 @@
+name: Windows educational build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      WOWFISH_HOME: ${{ github.workspace }}/.wowfish-home
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+      - name: Unit tests
+        run: uv run pytest -v
+      - name: Build executables
+        run: uv run pyinstaller --clean --noconfirm packaging/wowfish.spec
+      - name: Smoke version and diagnostics
+        shell: pwsh
+        run: |
+          .\dist\wowfish.exe --version; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\dist\wowfish.exe doctor; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\dist\wowfish-gui.exe --version | Out-Host; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify GUI opens
+        shell: pwsh
+        run: |
+          $p = Start-Process .\dist\wowfish-gui.exe -PassThru
+          try {
+            $title = ''
+            for ($i = 0; $i -lt 30 -and $title -notlike 'wowfish *'; $i++) {
+              Start-Sleep 1
+              $title = (Get-Process wowfish-gui -ErrorAction SilentlyContinue |
+                Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle
+            }
+            if ($title -notlike 'wowfish *') {
+              throw "The GUI did not open its expected window: $title"
+            }
+          } finally {
+            Get-Process wowfish-gui -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+      - name: Prepare named deliverable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path output
+          Copy-Item dist\wowfish-gui.exe 'output\Stardew Helper.exe'
+          Copy-Item LICENSE output\LICENSE
+          $hash = (Get-FileHash 'output\Stardew Helper.exe' -Algorithm SHA256).Hash.ToLower()
+          "$hash  Stardew Helper.exe" | Set-Content -Encoding utf8 output\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Stardew-Helper-Windows-x64
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
