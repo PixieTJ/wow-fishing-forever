@@ -2,6 +2,11 @@ name: Windows educational build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/wowfish/gui/app.py'
+      - '.github/workflows/windows-educational-build.yml'
 
 permissions:
   contents: read
@@ -37,14 +42,15 @@ jobs:
           $p = Start-Process .\dist\wowfish-gui.exe -PassThru
           try {
             $title = ''
-            for ($i = 0; $i -lt 30 -and $title -notlike 'wowfish *'; $i++) {
+            for ($i = 0; $i -lt 30 -and $title -ne 'Stardew Helper'; $i++) {
               Start-Sleep 1
               $title = (Get-Process wowfish-gui -ErrorAction SilentlyContinue |
                 Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle
             }
-            if ($title -notlike 'wowfish *') {
+            if ($title -ne 'Stardew Helper') {
               throw "The GUI did not open its expected window: $title"
             }
+            Write-Host "Verified window title: $title"
           } finally {
             Get-Process wowfish-gui -ErrorAction SilentlyContinue | Stop-Process -Force
           }

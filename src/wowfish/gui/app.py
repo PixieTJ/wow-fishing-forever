@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import gc
 
-from wowfish import __version__
 from wowfish.gui.fish_page import FishPage
 from wowfish.gui.presenter import Presenter
 from wowfish.gui.setup_page import SetupPage
@@ -19,7 +18,7 @@ class App:
 
         self.p = presenter or Presenter()
         self.root = tb.Window(
-            themename="bootstrap-dark", title=f"wowfish {__version__}", minsize=(900, 760)
+            themename="bootstrap-dark", title="Stardew Helper", minsize=(900, 760)
         )
         nb = tb.Notebook(self.root)
         nb.pack(fill="both", expand=True, padx=8, pady=8)
