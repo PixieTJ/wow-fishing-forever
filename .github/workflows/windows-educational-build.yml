@@ -5,7 +5,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/wowfish/gui/app.py'
+      - 'src/wowfish/**'
+      - 'tests/**'
+      - 'packaging/**'
+      - 'PORTABLE.md'
       - '.github/workflows/windows-educational-build.yml'
 
 permissions:
@@ -36,15 +39,37 @@ jobs:
           .\dist\wowfish.exe --version; if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\dist\wowfish.exe doctor; if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\dist\wowfish-gui.exe --version | Out-Host; if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Verify GUI opens
+      - name: Verify portable data and GUI title
         shell: pwsh
         run: |
-          $p = Start-Process .\dist\wowfish-gui.exe -PassThru
+          Remove-Item Env:WOWFISH_HOME -ErrorAction SilentlyContinue
+          Remove-Item Env:STARDEW_HELPER_HOME -ErrorAction SilentlyContinue
+          $stage = Join-Path $env:RUNNER_TEMP 'Stardew Portable Smoke'
+          New-Item -ItemType Directory -Path $stage
+          $console = Join-Path $stage 'Stardew Helper CLI.exe'
+          $gui = Join-Path $stage 'Stardew Helper.exe'
+          Copy-Item dist\wowfish.exe $console
+          Copy-Item dist\wowfish-gui.exe $gui
+          Push-Location $env:RUNNER_TEMP
           try {
+            $expected = Join-Path $stage 'Data\config\config.toml'
+            $resolved = (& $console config --path | Select-Object -Last 1).Trim()
+            if ($LASTEXITCODE -ne 0 -or $resolved -ne $expected) {
+              throw "Incorrect portable config path: '$resolved'; expected '$expected'"
+            }
+            & $console config | Out-Null
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $expected)) {
+              throw 'Portable config was not created'
+            }
+            if (-not (Test-Path (Join-Path $stage 'Data\log\Stardew-Helper.log'))) {
+              throw 'Portable log was not created'
+            }
+            Write-Host "Verified portable config: $resolved"
+            Start-Process $gui -WorkingDirectory $env:RUNNER_TEMP
             $title = ''
             for ($i = 0; $i -lt 30 -and $title -ne 'Stardew Helper'; $i++) {
               Start-Sleep 1
-              $title = (Get-Process wowfish-gui -ErrorAction SilentlyContinue |
+              $title = (Get-Process -Name 'Stardew Helper' -ErrorAction SilentlyContinue |
                 Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle
             }
             if ($title -ne 'Stardew Helper') {
@@ -52,7 +77,8 @@ jobs:
             }
             Write-Host "Verified window title: $title"
           } finally {
-            Get-Process wowfish-gui -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process -Name 'Stardew Helper' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Pop-Location
           }
       - name: Prepare named deliverable
         shell: pwsh
@@ -60,6 +86,7 @@ jobs:
           New-Item -ItemType Directory -Path output
           Copy-Item dist\wowfish-gui.exe 'output\Stardew Helper.exe'
           Copy-Item LICENSE output\LICENSE
+          Copy-Item PORTABLE.md output\PORTABLE.md
           $hash = (Get-FileHash 'output\Stardew Helper.exe' -Algorithm SHA256).Hash.ToLower()
           "$hash  Stardew Helper.exe" | Set-Content -Encoding utf8 output\SHA256SUMS.txt
       - uses: actions/upload-artifact@v7

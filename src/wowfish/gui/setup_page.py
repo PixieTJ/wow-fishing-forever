@@ -13,7 +13,7 @@ from wowfish.gui.unsaved import SaveButton
 from wowfish.input.keys import normalize_key
 
 CHECKLIST = (
-    "In the game, before starting:\n"
+    "Original fishing workflow reference (not yet adapted to Stardew Valley):\n"
     "  1. Stand at the water with Fishing on an action bar key (the cast key below).\n"
     "  2. Bind Interact With Target (Options > Keybindings > Targeting) to the interact key.\n"
     "  3. Enable Auto Loot (Options > Controls).\n"
@@ -27,7 +27,7 @@ CHECKLIST = (
 )
 KEYPRESS_HINT = (
     "The bot presses these keys based on your interval, ideal for renewing lures and food buffs. "
-    "You need to setup macros and keybindings in the WoW client, yourself."
+    "Set up the corresponding macros and keybindings in the reference game first."
 )
 MACROS_LINK = "Lure macros \u2197"  # opens the macro window; the arrow says it is another window
 

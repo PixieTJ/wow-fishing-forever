@@ -13,8 +13,8 @@ _STDERR_FORMAT = "<green>{time:HH:mm:ss}</green>  <level>{level: <7}</level> {me
 _FILE_FORMAT = "{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <7} | {name}:{line} | {message}"
 
 app = typer.Typer(
-    name="wowfish",
-    help="A fishing bot for World of Warcraft: Forever.",
+    name="stardew-helper",
+    help="Educational fishing automation reference; not adapted to Stardew Valley.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -22,7 +22,7 @@ app = typer.Typer(
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"wowfish {__version__}")
+        typer.echo(f"Stardew Helper {__version__}")
         raise typer.Exit()
 
 

@@ -79,7 +79,7 @@ class _Picker:
         top.protocol("WM_DELETE_WINDOW", lambda: self._finish(None))
         top.bind("<Escape>", lambda _e: self._finish(None))
         top.bind("<Return>", lambda _e: self._use())
-        tb.Label(top, text="Pick your World of Warcraft client").pack(
+        tb.Label(top, text="Select the reference game window").pack(
             anchor="w", padx=12, pady=(12, 6)
         )
 

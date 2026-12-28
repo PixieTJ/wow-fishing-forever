@@ -1,22 +1,29 @@
-"""Where wowfish keeps its files.
+"""Persistent user data for the portable educational build.
 
-Set WOWFISH_HOME to put everything under one directory (used by tests and CI).
-Otherwise follow the OS convention via platformdirs.
+Frozen executables keep data beside the actual executable, not its temporary
+PyInstaller extraction directory or the current working directory.
+STARDEW_HELPER_HOME (or the legacy WOWFISH_HOME) overrides the location for tests.
+Source installs continue to use the operating system's standard directories.
 """
 
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import platformdirs
 
-APP_NAME = "wowfish"
+APP_NAME = "Stardew Helper"
 
 
 def _home() -> Path | None:
-    raw = os.environ.get("WOWFISH_HOME")
-    return Path(raw).expanduser() if raw else None
+    raw = os.environ.get("STARDEW_HELPER_HOME") or os.environ.get("WOWFISH_HOME")
+    if raw:
+        return Path(raw).expanduser()
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "Data"
+    return None
 
 
 def _ensure(p: Path) -> Path:
@@ -44,4 +51,4 @@ def config_file() -> Path:
 
 
 def log_file() -> Path:
-    return log_dir() / "wowfish.log"
+    return log_dir() / "Stardew-Helper.log"
